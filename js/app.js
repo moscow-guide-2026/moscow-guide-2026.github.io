@@ -1,6 +1,6 @@
 (() => {
   const STORAGE_KEY = "moscow_guide_route_v1";
-  const IMG_CACHE_KEY = "moscow_guide_wiki_imgs_v1";
+  const IMG_CACHE_KEY = "moscow_guide_wiki_imgs_v2";
 
   const state = {
     search: "",
@@ -330,7 +330,7 @@
       const chunk = titles.slice(i, i + batchSize);
       try {
         const url =
-          "https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&pithumbsize=900&titles=" +
+          "https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&pithumbsize=500&titles=" +
           encodeURIComponent(chunk.join("|"));
         const res = await fetch(url);
         if (!res.ok) continue;
