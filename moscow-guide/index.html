@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Москва — Интерактивный путеводитель по достопримечательностям</title>
+  <meta name="description" content="Интерактивный веб-путеводитель по главным достопримечательностям Москвы: каталог из 14 знаковых мест, живой поиск, карта Leaflet, готовые маршруты и личный планировщик прогулок.">
+  <meta name="keywords" content="Москва, путеводитель, достопримечательности Москвы, карта Москвы, маршруты по Москве, туризм">
+  <meta name="author" content="Moscow Web Guide">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Москва — Интерактивный путеводитель по достопримечательностям">
+  <meta property="og:description" content="Исследуйте 14 знаковых мест столицы, стройте собственный маршрут на интерактивной карте и планируйте идеальную прогулку.">
+  <meta property="og:locale" content="ru_RU">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
+  <!-- Main Styles -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#catalog">Перейти к каталогу</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="На главную — Путеводитель по Москве">
+        <span class="brand-mark" aria-hidden="true">М</span>
+        <span class="brand-text">Москва <em>Гид</em></span>
+      </a>
+
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mainNav">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="main-nav" id="mainNav" aria-label="Основная навигация">
+        <a href="#catalog">Каталог</a>
+        <a href="#map-section">Карта</a>
+        <a href="#routes">Готовые маршруты</a>
+        <button type="button" class="route-pill" id="openRouteDrawer" aria-label="Открыть мой маршрут">
+          Мой маршрут <span class="badge" id="routeCount">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <p class="eyebrow">Журнальный путеводитель по столице</p>
+          <h1>Откройте Москву заново — от Кремля до современных парков</h1>
+          <p class="hero-lead">14 знаковых достопримечательностей с режимом работы, ближайшим метро, проверенными советами и интерактивной картой для планирования прогулок.</p>
+          <div class="hero-actions">
+            <a href="#catalog" class="btn btn-primary">Смотреть каталог</a>
+            <a href="#map-section" class="btn btn-outline">Открыть карту</a>
+          </div>
+          <dl class="hero-stats">
+            <div><dt>Мест в гиде</dt><dd>14</dd></div>
+            <div><dt>Готовых маршрутов</dt><dd>3</dd></div>
+            <div><dt>Бесплатных локаций</dt><dd id="freeCountStat">6</dd></div>
+          </dl>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="hero-card">
+            <img id="heroImage" src="" alt="Красная площадь и собор Василия Блаженного в Москве" loading="eager">
+            <div class="hero-card-caption">
+              <span>Красная площадь</span>
+              <small>Сердце столицы</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Catalog -->
+    <section id="catalog" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Исследуйте город</p>
+            <h2>Каталог достопримечательностей</h2>
+          </div>
+          <p class="results-meta" id="resultsMeta" aria-live="polite">Показано 14 из 14 мест</p>
+        </div>
+
+        <div class="controls-bar">
+          <div class="search-box">
+            <label for="searchInput" class="sr-only">Поиск по названию, описанию или станции метро</label>
+            <input type="search" id="searchInput" placeholder="Поиск: Кремль, метро Охотный Ряд, парк..." autocomplete="off">
+          </div>
+
+          <label class="toggle-free">
+            <input type="checkbox" id="freeOnlyToggle">
+            <span>Только бесплатные</span>
+          </label>
+        </div>
+
+        <div class="filter-chips" id="categoryFilters" role="tablist" aria-label="Фильтр по категориям">
+          <!-- Generated by JS -->
+        </div>
+
+        <div class="places-grid" id="placesGrid">
+          <!-- Generated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Map -->
+    <section id="map-section" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">География прогулки</p>
+            <h2>Интерактивная карта</h2>
+          </div>
+          <div class="map-legend">
+            <span><i class="dot dot-all"></i> Достопримечательность</span>
+            <span><i class="dot dot-route"></i> В вашем маршруте</span>
+          </div>
+        </div>
+        <div id="map" class="map-container" role="region" aria-label="Интерактивная карта достопримечательностей Москвы"></div>
+      </div>
+    </section>
+
+    <!-- Curated Routes -->
+    <section id="routes" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Проверенные сценарии</p>
+            <h2>Готовые маршруты</h2>
+          </div>
+        </div>
+        <div class="routes-grid" id="curatedRoutesGrid">
+          <!-- Generated by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Москва Гид</strong> — интерактивный веб-путеводитель по достопримечательностям столицы.
+      </div>
+      <div class="footer-note">
+        Карты: OpenStreetMap &amp; Leaflet.js • Данные сохраняются локально в браузере.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Place Detail Modal -->
+  <div class="modal-backdrop" id="placeModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-dialog">
+      <button type="button" class="modal-close" id="closeModal" aria-label="Закрыть окно">&times;</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Route Builder Drawer -->
+  <aside class="drawer-backdrop" id="routeDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <h2 id="drawerTitle">Мой маршрут</h2>
+        <button type="button" class="modal-close" id="closeDrawer" aria-label="Закрыть панель маршрута">&times;</button>
+      </div>
+      <div class="drawer-body" id="routeList"></div>
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-outline btn-sm" id="clearRouteBtn">Очистить</button>
+        <a href="#map-section" class="btn btn-primary btn-sm" id="showOnMapBtn">Показать на карте</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
