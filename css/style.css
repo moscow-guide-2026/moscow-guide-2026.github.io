@@ -255,12 +255,17 @@ h2 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
   overflow: hidden;
   box-shadow: var(--shadow);
   aspect-ratio: 4 / 3;
-  background: #2b2623;
+  background: linear-gradient(135deg, #3c2f2f, #7e4a35);
 }
 .hero-card img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.hero-card img.loaded {
+  opacity: 1;
 }
 .hero-card-caption {
   position: absolute;

@@ -1,11 +1,13 @@
 (() => {
   const STORAGE_KEY = "moscow_guide_route_v1";
+  const IMG_CACHE_KEY = "moscow_guide_wiki_imgs_v1";
 
   const state = {
     search: "",
     category: "Все",
     freeOnly: false,
-    routeIds: loadRoute()
+    routeIds: loadRoute(),
+    openModalPlaceId: null
   };
 
   // DOM Elements
@@ -41,7 +43,9 @@
   function loadRoute() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return Array.isArray(saved) ? saved : [];
+      if (!Array.isArray(saved)) return [];
+      const validIds = new Set(PLACES.map((p) => p.id));
+      return saved.filter((id) => Number.isInteger(id) && validIds.has(id));
     } catch {
       return [];
     }
@@ -171,6 +175,7 @@
   function openPlaceModal(id) {
     const place = PLACES.find((p) => p.id === id);
     if (!place) return;
+    state.openModalPlaceId = id;
     const inRoute = state.routeIds.includes(place.id);
 
     modalBody.innerHTML = `
@@ -197,6 +202,7 @@
   function closeOverlays() {
     placeModal.hidden = true;
     routeDrawer.hidden = true;
+    state.openModalPlaceId = null;
     document.body.style.overflow = "";
   }
 
@@ -258,6 +264,81 @@
         weight: 4,
         dashArray: "8, 8"
       }).addTo(map);
+    }
+  }
+
+  function focusRouteOnMap() {
+    if (!map) return;
+    const routeCoords = state.routeIds
+      .map((id) => PLACES.find((p) => p.id === id)?.coords)
+      .filter(Boolean);
+
+    if (routeCoords.length > 1) {
+      map.fitBounds(L.latLngBounds(routeCoords), { padding: [45, 45] });
+    } else if (routeCoords.length === 1) {
+      map.setView(routeCoords[0], 14);
+    } else {
+      map.setView([55.7512, 37.6184], 12);
+    }
+  }
+
+  function applyPlaceImages(imgMap) {
+    PLACES.forEach((place) => {
+      if (imgMap[place.id]) {
+        place.image = imgMap[place.id];
+      }
+    });
+    const heroImg = document.getElementById("heroImage");
+    if (heroImg && imgMap[1]) {
+      heroImg.onload = () => heroImg.classList.add("loaded");
+      heroImg.src = imgMap[1];
+    }
+    renderPlaces();
+    if (state.openModalPlaceId !== null && !placeModal.hidden) {
+      openPlaceModal(state.openModalPlaceId);
+    }
+  }
+
+  async function loadWikipediaImages() {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(IMG_CACHE_KEY));
+      if (cached && Object.keys(cached).length > 0) {
+        applyPlaceImages(cached);
+        return;
+      }
+    } catch {
+      // Ignore cache errors
+    }
+
+    const imgMap = {};
+    const requests = PLACES.map(async (place) => {
+      if (!place.wikiTitle) return;
+      try {
+        const url =
+          "https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&pithumbsize=900&titles=" +
+          encodeURIComponent(place.wikiTitle);
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const pages = data?.query?.pages;
+        if (!pages) return;
+        const page = Object.values(pages)[0];
+        if (page?.thumbnail?.source) {
+          imgMap[place.id] = page.thumbnail.source;
+        }
+      } catch {
+        // Fallback gradient remains visible if offline
+      }
+    });
+
+    await Promise.allSettled(requests);
+    if (Object.keys(imgMap).length > 0) {
+      try {
+        sessionStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgMap));
+      } catch {
+        // Ignore storage quota errors
+      }
+      applyPlaceImages(imgMap);
     }
   }
 
@@ -329,7 +410,11 @@
     updateMap();
   });
 
-  showOnMapBtn.addEventListener("click", closeOverlays);
+  showOnMapBtn.addEventListener("click", () => {
+    closeOverlays();
+    focusRouteOnMap();
+  });
+
   closeModalBtn.addEventListener("click", closeOverlays);
   closeDrawerBtn.addEventListener("click", closeOverlays);
 
@@ -349,66 +434,6 @@
     navToggle.setAttribute("aria-expanded", String(!expanded));
     mainNav.classList.toggle("open");
   });
-
-
-  const IMG_CACHE_KEY = "moscow_guide_wiki_imgs_v1";
-
-  function applyPlaceImages(imgMap) {
-    PLACES.forEach((place) => {
-      if (imgMap[place.id]) {
-        place.image = imgMap[place.id];
-      }
-    });
-    const heroImg = document.getElementById("heroImage");
-    if (heroImg && imgMap[1]) {
-      heroImg.src = imgMap[1];
-      heroImg.style.display = "block";
-    }
-    renderPlaces();
-  }
-
-  async function loadWikipediaImages() {
-    try {
-      const cached = JSON.parse(sessionStorage.getItem(IMG_CACHE_KEY));
-      if (cached && Object.keys(cached).length > 0) {
-        applyPlaceImages(cached);
-        return;
-      }
-    } catch {
-      // Ignore cache errors
-    }
-
-    const imgMap = {};
-    const requests = PLACES.map(async (place) => {
-      if (!place.wikiTitle) return;
-      try {
-        const url =
-          "https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&pithumbsize=900&titles=" +
-          encodeURIComponent(place.wikiTitle);
-        const res = await fetch(url);
-        if (!res.ok) return;
-        const data = await res.json();
-        const pages = data?.query?.pages;
-        if (!pages) return;
-        const page = Object.values(pages)[0];
-        if (page?.thumbnail?.source) {
-          imgMap[place.id] = page.thumbnail.source;
-        }
-      } catch {
-        // Fallback gradient remains visible if offline
-      }
-    });
-
-    await Promise.allSettled(requests);
-    if (Object.keys(imgMap).length > 0) {
-      try {
-        sessionStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgMap));
-      } catch {
-        // Ignore storage quota errors
-      }
-      applyPlaceImages(imgMap);
-    }
-  }
 
   // Init
   freeCountStat.textContent = PLACES.filter((p) => p.isFree).length;
