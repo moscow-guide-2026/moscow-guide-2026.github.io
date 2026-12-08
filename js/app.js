@@ -290,8 +290,12 @@
     });
     const heroImg = document.getElementById("heroImage");
     if (heroImg && imgMap[1]) {
-      heroImg.onload = () => heroImg.classList.add("loaded");
+      const revealHero = () => heroImg.classList.add("loaded");
+      heroImg.addEventListener("load", revealHero, { once: true });
       heroImg.src = imgMap[1];
+      if (heroImg.complete && heroImg.naturalWidth > 0) {
+        revealHero();
+      }
     }
     renderPlaces();
     if (state.openModalPlaceId !== null && !placeModal.hidden) {
@@ -311,27 +315,53 @@
     }
 
     const imgMap = {};
-    const requests = PLACES.map(async (place) => {
+    const titleToIds = new Map();
+    PLACES.forEach((place) => {
       if (!place.wikiTitle) return;
+      const key = place.wikiTitle.trim();
+      if (!titleToIds.has(key)) titleToIds.set(key, []);
+      titleToIds.get(key).push(place.id);
+    });
+
+    const titles = Array.from(titleToIds.keys());
+    const batchSize = 25;
+
+    for (let i = 0; i < titles.length; i += batchSize) {
+      const chunk = titles.slice(i, i + batchSize);
       try {
         const url =
           "https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&pithumbsize=900&titles=" +
-          encodeURIComponent(place.wikiTitle);
+          encodeURIComponent(chunk.join("|"));
         const res = await fetch(url);
-        if (!res.ok) return;
+        if (!res.ok) continue;
         const data = await res.json();
-        const pages = data?.query?.pages;
-        if (!pages) return;
-        const page = Object.values(pages)[0];
-        if (page?.thumbnail?.source) {
-          imgMap[place.id] = page.thumbnail.source;
-        }
+        const query = data?.query;
+        if (!query?.pages) continue;
+
+        const normMap = new Map();
+        (query.normalized || []).forEach((n) => normMap.set(n.to, n.from));
+        const redirMap = new Map();
+        (query.redirects || []).forEach((r) => redirMap.set(r.to, r.from));
+
+        Object.values(query.pages).forEach((page) => {
+          const src = page?.thumbnail?.source;
+          if (!src || !page.title) return;
+          if (src.toLowerCase().endsWith(".svg.png") || src.toLowerCase().endsWith(".svg")) return;
+
+          let originalTitle = page.title;
+          if (redirMap.has(originalTitle)) originalTitle = redirMap.get(originalTitle);
+          if (normMap.has(originalTitle)) originalTitle = normMap.get(originalTitle);
+
+          const matchedIds = titleToIds.get(originalTitle) || titleToIds.get(page.title) || [];
+          matchedIds.forEach((id) => {
+            imgMap[id] = src;
+          });
+        });
       } catch {
         // Fallback gradient remains visible if offline
       }
-    });
+    }
 
-    await Promise.allSettled(requests);
     if (Object.keys(imgMap).length > 0) {
       try {
         sessionStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgMap));
@@ -436,6 +466,10 @@
   });
 
   // Init
+  const totalCountStat = document.getElementById("totalCountStat");
+  const routesCountStat = document.getElementById("routesCountStat");
+  if (totalCountStat) totalCountStat.textContent = PLACES.length;
+  if (routesCountStat) routesCountStat.textContent = CURATED_ROUTES.length;
   freeCountStat.textContent = PLACES.filter((p) => p.isFree).length;
   renderCategories();
   renderPlaces();
